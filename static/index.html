@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DG8045 Control Center</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+            <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+            <circle cx="12" cy="20" r="1.2" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">DG8045</div>
+          <div class="brand-sub" id="sidebarModel">Home Gateway</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-tab="devices">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>Devices &amp; IPs</span>
+          <span class="nav-badge" id="navDevicesCount">0</span>
+        </button>
+        <button class="nav-item" data-tab="controls">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Access &amp; Radio</span>
+        </button>
+        <button class="nav-item" data-tab="logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Router Logs</span>
+          <span class="nav-badge warn hidden" id="navDropsBadge">0</span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="fw-pill">
+          <span class="muted">Firmware</span>
+          <span class="mono" id="sidebarFw">—</span>
+        </div>
+        <div class="fw-pill">
+          <span class="muted">Gateway</span>
+          <span class="mono" id="sidebarGw">192.168.1.1</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Sticky Top Command Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="status-pill" id="wanStatusPill">
+            <span class="pulse-dot"></span>
+            <span id="wanStatusText">Connecting…</span>
+          </div>
+          <div class="meta-chip clickable" id="extIpChip" title="Click to copy External IP">
+            <span class="muted">IP</span>
+            <span class="mono" id="extIpText">—</span>
+          </div>
+          <div class="meta-chip" id="syncChip">
+            <span class="muted">VDSL</span>
+            <span class="mono" id="syncText">—</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <span class="sync-age muted" id="lastSyncText">Never synced</span>
+
+          <label class="poll-select-wrap" title="Background auto-poll interval">
+            <span class="muted">Auto</span>
+            <select id="pollIntervalSelect">
+              <option value="0">Paused</option>
+              <option value="60">1 min</option>
+              <option value="120">2 min</option>
+              <option value="180">3 min</option>
+              <option value="300">5 min</option>
+            </select>
+          </label>
+
+          <button class="btn btn-primary" id="reloadBtn">
+            <svg class="spin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span id="reloadBtnLabel">Refresh Now</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Error Banner (shown only if last poll failed) -->
+      <div class="alert-banner hidden" id="errorBanner"></div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <main class="content-wrap">
+        <section class="tab-panel active" id="tab-overview">
+          <!-- Hero KPI Cards -->
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Uptime &amp; Stability</span>
+                <span class="badge emerald" id="uptimeBadge">Healthy</span>
+              </div>
+              <div class="kpi-split">
+                <div>
+                  <div class="kpi-value mono" id="kpiDeviceUptime">—</div>
+                  <div class="kpi-sub">Router Boot</div>
+                </div>
+                <div class="divider-v"></div>
+                <div>
+                  <div class="kpi-value mono accent-cyan" id="kpiWanUptime">—</div>
+                  <div class="kpi-sub">WAN Session</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Live WAN Throughput</span>
+                <span class="badge sky" id="kpiTotalTransfer">0 GB</span>
+              </div>
+              <div class="kpi-split">
+                <div>
+                  <div class="kpi-value mono accent-cyan" id="kpiRxMbps">0.00</div>
+                  <div class="kpi-sub">↓ Mbps Down</div>
+                </div>
+                <div class="divider-v"></div>
+                <div>
+                  <div class="kpi-value mono accent-indigo" id="kpiTxMbps">0.00</div>
+                  <div class="kpi-sub">↑ Mbps Up</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Wi-Fi 2.4 GHz Health</span>
+                <span class="badge" id="kpiDiscardBadge">—</span>
+              </div>
+              <div class="kpi-value" id="kpiWifiSsid">—</div>
+              <div class="kpi-sub" id="kpiWifiMeta">—</div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Router Load</span>
+                <span class="badge slate" id="kpiClientsBadge">0 online</span>
+              </div>
+              <div class="gauge-row">
+                <div class="gauge-item">
+                  <div class="gauge-head"><span>CPU</span><span class="mono" id="kpiCpuVal">—</span></div>
+                  <div class="bar"><div class="bar-fill cyan" id="kpiCpuBar" style="width:0%"></div></div>
+                </div>
+                <div class="gauge-item">
+                  <div class="gauge-head"><span>RAM</span><span class="mono" id="kpiMemVal">—</span></div>
+                  <div class="bar"><div class="bar-fill indigo" id="kpiMemBar" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="two-col">
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h3>Throughput &amp; Wi-Fi Discard History</h3>
+                  <p class="muted small">Recorded locally in SQLite across every poll</p>
+                </div>
+                <div class="segmented" id="historyRangeSeg">
+                  <button class="seg-btn" data-hours="6">6h</button>
+                  <button class="seg-btn active" data-hours="24">24h</button>
+                  <button class="seg-btn" data-hours="168">7d</button>
+                </div>
+              </div>
+              <div class="chart-legend">
+                <span><i class="dot cyan"></i>Down (Mbps)</span>
+                <span><i class="dot indigo"></i>Up (Mbps)</span>
+                <span><i class="dot amber"></i>Wi-Fi RX Discard %</span>
+              </div>
+              <div class="chart-box" id="throughputChartBox"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Stability Timeline &amp; Watchdog</h3>
+                  <p class="muted small">Detects WAN drops, reboots, IP changes &amp; new devices</p>
+                </div>
+              </div>
+              <div class="stability-strip" id="stabilityStrip"></div>
+              <div class="strip-legend muted small">
+                <span><i class="dot emerald"></i>Connected</span>
+                <span><i class="dot amber"></i>Drift / Degraded</span>
+                <span><i class="dot rose"></i>Offline / Drop</span>
+              </div>
+              <div class="events-list" id="watchdogEventsList"></div>
+            </div>
+          </div>
+
+          <!-- Config Drift Guard + Quick LAN Ports -->
+          <div class="two-col asymmetric">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Config Drift Guard</h3>
+                  <p class="muted small">Verifies your tuned stability profile stays intact against ISP resets</p>
+                </div>
+                <button class="btn btn-amber hidden" id="fixDriftBtn">Repair Drift</button>
+              </div>
+              <div class="drift-grid" id="driftGrid"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>LAN Ports &amp; Pool</h3>
+                  <p class="muted small" id="lanPoolMeta">DHCP Pool</p>
+                </div>
+              </div>
+              <div class="ports-grid" id="lanPortsGrid"></div>
+              <div class="info-note">
+                <strong>Note on Bandwidth Caps:</strong> WE/TEDATA firmware disables per-device QoS Mbps limiting (`app/qosclass_host`). Use <strong>Devices &amp; IPs</strong> or <strong>Access &amp; Radio</strong> to pin IPs, block Wi-Fi MACs, or schedule/block internet access.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: DEVICES & STATIC IPS -->
+        <section class="tab-panel" id="tab-devices">
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3>Connected &amp; Known Devices</h3>
+                <p class="muted small">Pin static IPs, rename devices, block Wi-Fi access, or schedule internet hours</p>
+              </div>
+              <div class="toolbar">
+                <input type="search" class="input" id="deviceSearch" placeholder="Search name, IP, MAC…" />
+                <div class="segmented" id="deviceFilterSeg">
+                  <button class="seg-btn active" data-filter="all">All</button>
+                  <button class="seg-btn" data-filter="online">Online</button>
+                  <button class="seg-btn" data-filter="reserved">Pinned IP</button>
+                  <button class="seg-btn" data-filter="blocked">Blocked</button>
+                </div>
+                <button class="btn btn-secondary" id="addManualReserveBtn">+ Static IP</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Device</th>
+                    <th>IP &amp; Reservation</th>
+                    <th>MAC Address</th>
+                    <th>Signal / Link</th>
+                    <th>Status</th>
+                    <th class="right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="devicesTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Active Static IP Reservations</h3>
+                <p class="muted small">DHCP MAC → IP bindings stored on the router (`ntwk/lan_ipaddressreserve`)</p>
+              </div>
+            </div>
+            <div class="reservations-grid" id="reservationsGrid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: ACCESS & RADIO CONTROLS -->
+        <section class="tab-panel" id="tab-controls">
+          <div class="two-col">
+            <!-- Wi-Fi MAC Access Control -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Wi-Fi MAC Access Control</h3>
+                  <p class="muted small">Block or allow specific devices on 2.4 GHz Wi-Fi</p>
+                </div>
+                <span class="badge" id="wifiFilterStatusBadge">Disabled</span>
+              </div>
+              <div class="form-row">
+                <label class="field-label">Filter Mode</label>
+                <div class="segmented full" id="wifiFilterModeSeg">
+                  <button class="seg-btn" data-mode="disabled">Disabled</button>
+                  <button class="seg-btn" data-mode="blocklist">Blocklist (Deny)</button>
+                  <button class="seg-btn" data-mode="allowlist">Allowlist (Only)</button>
+                </div>
+              </div>
+              <div class="mac-chip-list" id="wifiFilterMacList"></div>
+              <div class="inline-form">
+                <input type="text" class="input mono" id="wifiFilterMacInput" placeholder="AA:BB:CC:DD:EE:FF" />
+                <button class="btn btn-secondary" id="wifiFilterAddMacBtn">Add MAC</button>
+                <button class="btn btn-primary" id="wifiFilterSaveBtn">Save Filter</button>
+              </div>
+            </div>
+
+            <!-- 2.4 GHz Radio Quick-Tune -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>2.4 GHz Wi-Fi Radio Tuning</h3>
+                  <p class="muted small">Adjust channel, width, mode, or TX power (SSID &amp; password untouched)</p>
+                </div>
+              </div>
+              <div class="form-grid">
+                <label class="field">
+                  <span>Channel</span>
+                  <select class="input" id="radioChannel">
+                    <option value="1">Channel 1 (Recommended)</option>
+                    <option value="6">Channel 6 (Non-overlapping)</option>
+                    <option value="11">Channel 11 (Non-overlapping)</option>
+                    <option value="0">Auto</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Channel Width</span>
+                  <select class="input" id="radioBandwidth">
+                    <option value="20">20 MHz (Most Stable)</option>
+                    <option value="20_40">20/40 MHz</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>802.11 Mode</span>
+                  <select class="input" id="radioMode">
+                    <option value="g/n">g/n (Recommended)</option>
+                    <option value="b/g/n">b/g/n (Legacy compat)</option>
+                    <option value="n">n only</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Transmit Power</span>
+                  <select class="input" id="radioPower">
+                    <option value="100">100%</option>
+                    <option value="80">80%</option>
+                    <option value="60">60%</option>
+                    <option value="40">40%</option>
+                  </select>
+                </label>
+              </div>
+              <div class="card-actions">
+                <span class="muted small">Applying restarts Wi-Fi briefly (~5–10s).</span>
+                <button class="btn btn-primary" id="saveRadioBtn">Apply Radio Settings</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <!-- Parental Control Schedules -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Internet Access Schedules</h3>
+                  <p class="muted small">Time-based parental control rules per device MAC (`ntwk/macfilter`)</p>
+                </div>
+                <button class="btn btn-secondary" id="newScheduleBtn">+ New Schedule</button>
+              </div>
+              <div class="rules-list" id="schedulesList"></div>
+            </div>
+
+            <!-- URL Blocker -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Website / URL Filter</h3>
+                  <p class="muted small">Block specific domains across the network (`ntwk/urlfilter`)</p>
+                </div>
+              </div>
+              <div class="inline-form">
+                <input type="text" class="input" id="urlFilterInput" placeholder="example.com" />
+                <button class="btn btn-primary" id="addUrlFilterBtn">Block Domain</button>
+              </div>
+              <div class="rules-list" id="urlFilterList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: ROUTER LOGS -->
+        <section class="tab-panel" id="tab-logs">
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3>Smart Router Log Viewer</h3>
+                <p class="muted small">Live from `system/loginfo` — filters noisy port scans by default</p>
+              </div>
+              <div class="toolbar">
+                <input type="search" class="input" id="logSearch" placeholder="Search logs…" />
+                <div class="segmented" id="logFilterSeg">
+                  <button class="seg-btn active" data-logfilter="important">Important</button>
+                  <button class="seg-btn" data-logfilter="drops">Drops &amp; Reboots</button>
+                  <button class="seg-btn" data-logfilter="devices">Devices</button>
+                  <button class="seg-btn" data-logfilter="cwmp">CWMP / ISP</button>
+                  <button class="seg-btn" data-logfilter="security">Security</button>
+                  <button class="seg-btn" data-logfilter="all">All</button>
+                </div>
+              </div>
+            </div>
+            <div class="logs-list" id="logsList"></div>
+          </div>
+        </section>
+
+        <!-- TAB 5: SETTINGS -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="card narrow">
+            <div class="card-header">
+              <div>
+                <h3>Monitor &amp; Router Connection Settings</h3>
+                <p class="muted small">Stored locally in `data/config.json` (bound to 127.0.0.1 only)</p>
+              </div>
+            </div>
+            <form id="settingsForm" class="settings-form">
+              <label class="field">
+                <span>Router URL</span>
+                <input type="text" class="input mono" id="setRouterUrl" placeholder="https://192.168.1.1" required />
+              </label>
+              <label class="field">
+                <span>Admin Username</span>
+                <input type="text" class="input" id="setUsername" placeholder="admin" required />
+              </label>
+              <label class="field">
+                <span>Admin Password <em class="muted">(leave blank to keep existing)</em></span>
+                <input type="password" class="input" id="setPassword" placeholder="••••••••••••" />
+              </label>
+              <label class="field">
+                <span>Auto-Poll Interval</span>
+                <select class="input" id="setPollInterval">
+                  <option value="0">Paused (manual reload only)</option>
+                  <option value="60">Every 1 minute</option>
+                  <option value="120">Every 2 minutes</option>
+                  <option value="180">Every 3 minutes (Recommended)</option>
+                  <option value="300">Every 5 minutes</option>
+                </select>
+              </label>
+              <div class="card-actions">
+                <button type="submit" class="btn btn-primary">Save &amp; Test Connection</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Generic Modal -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="modalTitle">Action</h3>
+        <button class="icon-btn" id="modalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
