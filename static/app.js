@@ -84,6 +84,87 @@
     return data;
   }
 
+  const DRIFT_TIPS = {
+    wan_trigger: "Controls whether your VDSL PPPoE internet stays permanently connected (AlwaysOn) or disconnects after idle time (OnDemand), which causes ERROR_IDLE_DISCONNECT drops.",
+    wan_ipv6: "Your ISP line is IPv4-only. Keeping WAN IPv6 disabled stops the router from staying stuck in 'Connecting' and prevents dual-stack browser delays.",
+    lan_dhcp6: "DHCPv6 hands out IPv6 addresses to devices on your home network. Disabled so devices don't get dead local IPv6 addresses with no internet route.",
+    lan_radvd: "Router Advertisement (SLAAC) broadcasts IPv6 routes on LAN. Disabled to match your IPv4-only WAN and avoid Happy Eyeballs connection stalls.",
+    lan_dns: "Custom DNS (Cloudflare 1.1.1.1 + Google 8.8.8.8) resolves website names faster and more reliably than default ISP DNS during peak evening hours.",
+    dhcp_lease: "How long a device keeps its local IP before renewing. 7 days (604800s) keeps home devices steady with minimal DHCP chatter.",
+    wifi_channel: "On 2.4 GHz, channels 1, 6, and 11 are the only non-overlapping channels. Locking one prevents Auto-channel from picking overlapping channels (like 7) or hopping mid-day.",
+    wifi_bw: "20 MHz width minimizes interference and dropped packets on 2.4 GHz while easily handling your 41 Mbps VDSL line.",
+    wifi_mode: "g/n removes legacy 802.11b (1999) management rates that slow down Wi-Fi airtime for modern phones, laptops, and TVs.",
+    wps: "Wi-Fi Protected Setup (WPS) is a known security weakness (PIN brute-force). Keeping it Disabled is best practice.",
+    firewall: "Built-in SPI firewall with SYN flooding, ICMP flooding, and ARP attack protection enabled to drop unsolicited internet traffic.",
+    dmz: "DMZ exposes a local device directly to the public internet without firewall protection. Should remain Disabled unless specifically required.",
+  };
+
+  // -------------------- Floating Tooltip Engine --------------------
+
+  let activeTipEl = null;
+
+  function showTooltip(el) {
+    const pop = $("#tooltipPopover");
+    const title = el.dataset.tipTitle || "";
+    const text = el.dataset.tip || "";
+    if (!text) return;
+    activeTipEl = el;
+    pop.innerHTML = `${title ? `<div class="tooltip-popover-title">${esc(title)}</div>` : ""}<div>${esc(text)}</div>`;
+    pop.classList.add("visible");
+
+    const rect = el.getBoundingClientRect();
+    const popRect = pop.getBoundingClientRect();
+    const pad = 12;
+
+    let left = rect.left + rect.width / 2 - popRect.width / 2;
+    left = Math.max(pad, Math.min(window.innerWidth - popRect.width - pad, left));
+
+    let top = rect.top - popRect.height - 10;
+    if (top < pad) {
+      top = rect.bottom + 10;
+    }
+    if (top + popRect.height > window.innerHeight - pad) {
+      top = Math.max(pad, window.innerHeight - popRect.height - pad);
+    }
+
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
+  }
+
+  function hideTooltip() {
+    activeTipEl = null;
+    $("#tooltipPopover")?.classList.remove("visible");
+  }
+
+  function initTooltips() {
+    document.addEventListener("mouseover", (e) => {
+      const tip = e.target.closest(".tip");
+      if (tip) showTooltip(tip);
+    });
+    document.addEventListener("mouseout", (e) => {
+      if (e.target.closest(".tip")) hideTooltip();
+    });
+    document.addEventListener("focusin", (e) => {
+      const tip = e.target.closest(".tip");
+      if (tip) showTooltip(tip);
+    });
+    document.addEventListener("focusout", (e) => {
+      if (e.target.closest(".tip")) hideTooltip();
+    });
+    document.addEventListener("click", (e) => {
+      const tip = e.target.closest(".tip");
+      if (tip) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeTipEl === tip) hideTooltip();
+        else showTooltip(tip);
+      } else if (activeTipEl) {
+        hideTooltip();
+      }
+    });
+    window.addEventListener("scroll", hideTooltip, true);
+  }
+
   // -------------------- Modal --------------------
 
   function openModal(title, html, onMount) {
@@ -323,16 +404,19 @@
     const driftGrid = $("#driftGrid");
     const badFixable = (drift || []).filter((c) => !c.ok && c.fixable);
     $("#fixDriftBtn").classList.toggle("hidden", badFixable.length === 0);
-    driftGrid.innerHTML = (drift || []).map((c) => `
+    driftGrid.innerHTML = (drift || []).map((c) => {
+      const tipText = DRIFT_TIPS[c.key] || `Expected: ${c.expected}`;
+      return `
       <div class="drift-item ${c.ok ? "" : "bad"}">
         <div class="drift-top">
-          <span>${esc(c.label)}</span>
+          <span class="label-with-tip">${esc(c.label)} <button type="button" class="tip" data-tip-title="${esc(c.label)}" data-tip="${esc(tipText)}">?</button></span>
           <span class="badge ${c.ok ? "emerald" : "amber"}">${c.ok ? "OK" : "Drifted"}</span>
         </div>
         <div class="drift-actual mono">${esc(c.actual)}</div>
         ${c.ok ? "" : `<div class="small" style="color:#fcd34d">Expected: ${esc(c.expected)}</div>`}
       </div>
-    `).join("");
+    `;
+    }).join("");
 
     // LAN Ports
     $("#lanPoolMeta").textContent = `DHCP ${lan.min_ip} – ${lan.max_ip} • DNS ${lan.dns1 || "Auto"} / ${lan.dns2 || ""}`;
@@ -982,6 +1066,7 @@
 
   // -------------------- Boot --------------------
 
+  initTooltips();
   bindEvents();
   fetchState();
 

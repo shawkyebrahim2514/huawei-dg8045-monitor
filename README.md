@@ -16,6 +16,9 @@ A self-contained, zero-dependency local web dashboard & device controller for yo
   - **Friendly Device Labels:** Rename any device locally in SQLite.
 - **Smart Log Viewer:** Categorizes `system/loginfo` into `Important`, `Drops & Reboots`, `Devices`, `CWMP / ISP`, `Security`, and `All`.
 
+## Documentation
+- **[Huawei DG8045 API & Automation Guide](docs/API_GUIDE.md)** — Full technical reference covering HTTPS/Schannel TLS, RSA PKCS#1 v1.5 + CSRF login, endpoint discovery, session-drop gotchas, log parsing, safe `POST` schemas, and 24h stability checks.
+
 ## Quick Start
 Run from PowerShell:
 

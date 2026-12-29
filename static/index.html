@@ -74,10 +74,12 @@
           <div class="meta-chip clickable" id="extIpChip" title="Click to copy External IP">
             <span class="muted">IP</span>
             <span class="mono" id="extIpText">—</span>
+            <button type="button" class="tip" data-tip-title="External Public IP" data-tip="The public IPv4 address assigned to your router by your ISP (WE). Click this chip to copy it. If it changes, your WAN reconnected or your ISP rotated your lease.">?</button>
           </div>
           <div class="meta-chip" id="syncChip">
             <span class="muted">VDSL</span>
             <span class="mono" id="syncText">—</span>
+            <button type="button" class="tip" data-tip-title="VDSL Sync Rate" data-tip="The physical maximum speed negotiated between your router and the street cabinet over the phone line (Down Mbps / Up Mbps).">?</button>
           </div>
         </div>
 
@@ -93,6 +95,7 @@
               <option value="180">3 min</option>
               <option value="300">5 min</option>
             </select>
+            <button type="button" class="tip" data-tip-title="Background Auto-Poll" data-tip="How often the backend automatically logs in, records a snapshot into SQLite, and logs out. 2–5 minutes is gentle on the DG8045 CPU while still catching drops.">?</button>
           </label>
 
           <button class="btn btn-primary" id="reloadBtn">
@@ -115,7 +118,7 @@
           <div class="kpi-grid">
             <div class="card kpi-card">
               <div class="kpi-head">
-                <span class="kpi-label">Uptime &amp; Stability</span>
+                <span class="kpi-label label-with-tip">Uptime &amp; Stability <button type="button" class="tip" data-tip-title="Router Boot vs. WAN Session" data-tip="Router Boot is how long the hardware has been powered on. WAN Session is how long the internet PPPoE session has stayed up. If Router Boot resets, the router lost power or rebooted; if only WAN Session resets, the internet line dropped.">?</button></span>
                 <span class="badge emerald" id="uptimeBadge">Healthy</span>
               </div>
               <div class="kpi-split">
@@ -133,7 +136,7 @@
 
             <div class="card kpi-card">
               <div class="kpi-head">
-                <span class="kpi-label">Live WAN Throughput</span>
+                <span class="kpi-label label-with-tip">Live WAN Throughput <button type="button" class="tip" data-tip-title="Live WAN Throughput" data-tip="Average download (↓) and upload (↑) speed in Mbps measured across all devices between the last two polls, plus total GB transferred since the WAN session started.">?</button></span>
                 <span class="badge sky" id="kpiTotalTransfer">0 GB</span>
               </div>
               <div class="kpi-split">
@@ -151,7 +154,7 @@
 
             <div class="card kpi-card">
               <div class="kpi-head">
-                <span class="kpi-label">Wi-Fi 2.4 GHz Health</span>
+                <span class="kpi-label label-with-tip">Wi-Fi 2.4 GHz Health <button type="button" class="tip" data-tip-title="Wi-Fi Health &amp; RX Discard %" data-tip="Shows your active 2.4 GHz SSID, channel, channel width, mode, and TX power. The Discard % badge shows the ratio of dropped incoming Wi-Fi packets—high values (>8%) indicate wireless interference or weak client signal.">?</button></span>
                 <span class="badge" id="kpiDiscardBadge">—</span>
               </div>
               <div class="kpi-value" id="kpiWifiSsid">—</div>
@@ -160,7 +163,7 @@
 
             <div class="card kpi-card">
               <div class="kpi-head">
-                <span class="kpi-label">Router Load</span>
+                <span class="kpi-label label-with-tip">Router Load <button type="button" class="tip" data-tip-title="Router CPU &amp; RAM" data-tip="Internal CPU utilization and memory consumption on the DG8045. Sustained RAM above 85% or CPU spikes can cause sluggishness or spontaneous router crashes.">?</button></span>
                 <span class="badge slate" id="kpiClientsBadge">0 online</span>
               </div>
               <div class="gauge-row">
@@ -181,7 +184,7 @@
             <div class="card chart-card">
               <div class="card-header">
                 <div>
-                  <h3>Throughput &amp; Wi-Fi Discard History</h3>
+                  <h3 class="label-with-tip">Throughput &amp; Wi-Fi Discard History <button type="button" class="tip" data-tip-title="Historical Trend Chart" data-tip="Plots download speed (cyan), upload speed (purple), and Wi-Fi RX discard % (dashed amber) over time from local SQLite snapshots. Hover points for exact readings.">?</button></h3>
                   <p class="muted small">Recorded locally in SQLite across every poll</p>
                 </div>
                 <div class="segmented" id="historyRangeSeg">
@@ -201,7 +204,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3>Stability Timeline &amp; Watchdog</h3>
+                  <h3 class="label-with-tip">Stability Timeline &amp; Watchdog <button type="button" class="tip" data-tip-title="Stability Strip &amp; Watchdog" data-tip="Each colored bar represents one poll snapshot: Green = connected &amp; clean, Amber = config drift detected, Red = WAN down or router unreachable. Below it are automatic alerts for reboots, drops, IP changes, and new devices.">?</button></h3>
                   <p class="muted small">Detects WAN drops, reboots, IP changes &amp; new devices</p>
                 </div>
               </div>
@@ -220,7 +223,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3>Config Drift Guard</h3>
+                  <h3 class="label-with-tip">Config Drift Guard <button type="button" class="tip" data-tip-title="Config Drift Guard" data-tip="Continuously checks 12 stability &amp; security settings against your tuned baseline. If your ISP pushes a remote TR-069 update that resets something (like AlwaysOn or DNS), it highlights in amber and you can restore everything in one click.">?</button></h3>
                   <p class="muted small">Verifies your tuned stability profile stays intact against ISP resets</p>
                 </div>
                 <button class="btn btn-amber hidden" id="fixDriftBtn">Repair Drift</button>
@@ -231,7 +234,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3>LAN Ports &amp; Pool</h3>
+                  <h3 class="label-with-tip">LAN Ports &amp; Pool <button type="button" class="tip" data-tip-title="Ethernet LAN Ports &amp; DHCP Pool" data-tip="Shows the link status of the 4 physical Ethernet ports on the back of your router, plus the IP range (192.168.1.2–65) and DNS servers handed out to devices via DHCP.">?</button></h3>
                   <p class="muted small" id="lanPoolMeta">DHCP Pool</p>
                 </div>
               </div>
@@ -267,9 +270,9 @@
                 <thead>
                   <tr>
                     <th>Device</th>
-                    <th>IP &amp; Reservation</th>
-                    <th>MAC Address</th>
-                    <th>Signal / Link</th>
+                    <th><span class="label-with-tip">IP &amp; Reservation <button type="button" class="tip" data-tip-title="Static IP Reservation (Pin IP)" data-tip="Dynamic IPs can change when a device reconnects. Pinning an IP tells the router's DHCP server to always give this device's MAC address the exact same local IP.">?</button></span></th>
+                    <th><span class="label-with-tip">MAC Address <button type="button" class="tip" data-tip-title="MAC Address" data-tip="The unique hardware identifier of a device's network card (click any MAC to copy it). Used for Static IP reservations, Wi-Fi blocking, and schedules.">?</button></span></th>
+                    <th><span class="label-with-tip">Signal / Link <button type="button" class="tip" data-tip-title="RSSI Signal &amp; Link Rate" data-tip="RSSI is Wi-Fi signal strength in dBm (closer to 0 is stronger): -30 to -50 Excellent, -50 to -62 Good, -63 to -72 Fair, below -72 Weak. Also shows negotiated link rate (Mbps), connected duration, and TX failed packets.">?</button></span></th>
                     <th>Status</th>
                     <th class="right">Actions</th>
                   </tr>
@@ -297,7 +300,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3>Wi-Fi MAC Access Control</h3>
+                  <h3 class="label-with-tip">Wi-Fi MAC Access Control <button type="button" class="tip" data-tip-title="Wi-Fi MAC Filtering" data-tip="Controls which devices can join your 2.4 GHz Wi-Fi. Blocklist (Deny) blocks only the listed MACs while everyone else connects normally. Allowlist (Only) blocks EVERYONE except listed MACs—use Allowlist carefully so you don't lock yourself out.">?</button></h3>
                   <p class="muted small">Block or allow specific devices on 2.4 GHz Wi-Fi</p>
                 </div>
                 <span class="badge" id="wifiFilterStatusBadge">Disabled</span>
@@ -322,13 +325,13 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3>2.4 GHz Wi-Fi Radio Tuning</h3>
+                  <h3 class="label-with-tip">2.4 GHz Wi-Fi Radio Tuning <button type="button" class="tip" data-tip-title="2.4 GHz Radio Settings" data-tip="Fine-tune wireless stability without changing your Wi-Fi name or password. Applying restarts the Wi-Fi radio briefly (~5–10 seconds).">?</button></h3>
                   <p class="muted small">Adjust channel, width, mode, or TX power (SSID &amp; password untouched)</p>
                 </div>
               </div>
               <div class="form-grid">
                 <label class="field">
-                  <span>Channel</span>
+                  <span class="label-with-tip">Channel <button type="button" class="tip" data-tip-title="Wi-Fi Channel (1, 6, or 11)" data-tip="On 2.4 GHz, only channels 1, 6, and 11 do not overlap with each other. Locking to one of them prevents Auto-channel from picking overlapping channels (like 7) or hopping mid-day.">?</button></span>
                   <select class="input" id="radioChannel">
                     <option value="1">Channel 1 (Recommended)</option>
                     <option value="6">Channel 6 (Non-overlapping)</option>
@@ -337,14 +340,14 @@
                   </select>
                 </label>
                 <label class="field">
-                  <span>Channel Width</span>
+                  <span class="label-with-tip">Channel Width <button type="button" class="tip" data-tip-title="20 MHz vs. 20/40 MHz" data-tip="20 MHz uses a single clean slice of the 2.4 GHz band—far fewer dropped packets and interference. 20/40 MHz tries to bond two channels for higher LAN speed, which often causes instability on 2.4 GHz.">?</button></span>
                   <select class="input" id="radioBandwidth">
                     <option value="20">20 MHz (Most Stable)</option>
                     <option value="20_40">20/40 MHz</option>
                   </select>
                 </label>
                 <label class="field">
-                  <span>802.11 Mode</span>
+                  <span class="label-with-tip">802.11 Mode <button type="button" class="tip" data-tip-title="802.11 Standard Mode" data-tip="g/n disables ancient 802.11b (1999) compatibility rates that slow down Wi-Fi airtime for everyone. Only switch back to b/g/n if a very old smart-home gadget cannot connect.">?</button></span>
                   <select class="input" id="radioMode">
                     <option value="g/n">g/n (Recommended)</option>
                     <option value="b/g/n">b/g/n (Legacy compat)</option>
@@ -352,7 +355,7 @@
                   </select>
                 </label>
                 <label class="field">
-                  <span>Transmit Power</span>
+                  <span class="label-with-tip">Transmit Power <button type="button" class="tip" data-tip-title="Wi-Fi Transmit Power" data-tip="Controls radio broadcast strength. 100% maximizes coverage through walls; lowering to 80% can occasionally reduce echo/noise in very small rooms.">?</button></span>
                   <select class="input" id="radioPower">
                     <option value="100">100%</option>
                     <option value="80">80%</option>
@@ -373,7 +376,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3>Internet Access Schedules</h3>
+                  <h3 class="label-with-tip">Internet Access Schedules <button type="button" class="tip" data-tip-title="Parental Control Schedules" data-tip="Sets daily allowed/restricted internet time windows for specific device MAC addresses directly on the router (ntwk/macfilter).">?</button></h3>
                   <p class="muted small">Time-based parental control rules per device MAC (`ntwk/macfilter`)</p>
                 </div>
                 <button class="btn btn-secondary" id="newScheduleBtn">+ New Schedule</button>
@@ -385,7 +388,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3>Website / URL Filter</h3>
+                  <h3 class="label-with-tip">Website / URL Filter <button type="button" class="tip" data-tip-title="Website / URL Blocking" data-tip="Blocks access to matching domains or keywords through the router's built-in URL filter (ntwk/urlfilter). Note: works best for HTTP/SNI; encrypted DNS/VPNs may bypass router URL filters.">?</button></h3>
                   <p class="muted small">Block specific domains across the network (`ntwk/urlfilter`)</p>
                 </div>
               </div>
@@ -403,7 +406,7 @@
           <div class="card">
             <div class="card-header wrap">
               <div>
-                <h3>Smart Router Log Viewer</h3>
+                <h3 class="label-with-tip">Smart Router Log Viewer <button type="button" class="tip" data-tip-title="Understanding Router Logs" data-tip="Drops &amp; Reboots: Look for ERROR_IDLE_DISCONNECT (WAN idle drop) or 2010-01-01 02:00 timestamps (full router reboot/power loss). CWMP/ISP: Remote TR-069 check-ins from your ISP. Security: Routine internet port scans blocked by your firewall (normal noise).">?</button></h3>
                 <p class="muted small">Live from `system/loginfo` — filters noisy port scans by default</p>
               </div>
               <div class="toolbar">
@@ -477,6 +480,9 @@
 
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack"></div>
+
+  <!-- Floating Tooltip Popover -->
+  <div class="tooltip-popover" id="tooltipPopover" role="tooltip"></div>
 
   <script src="/app.js"></script>
 </body>
