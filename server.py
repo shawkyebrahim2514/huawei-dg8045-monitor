@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
 from db import MonitorDB
+from diagnostics import run_full_diagnostics
 from router_api import DG8045Client
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -246,6 +247,8 @@ class MonitorService:
         self._router_lock = threading.Lock()
         self._stop_event = threading.Event()
         self._polling_now = False
+        self._diag_lock = threading.Lock()
+        self._diag_running = False
         self._last_poll_attempt = 0.0
         self._last_error: Optional[str] = None
         self._worker: Optional[threading.Thread] = None
@@ -600,6 +603,7 @@ class MonitorService:
                 "username": self.cfg.get("username"),
                 "poll_interval_sec": int(self.cfg.get("poll_interval_sec") or 0),
                 "polling_now": self._polling_now,
+                "diag_running": self._diag_running,
                 "cooldown_remaining": cooldown_left,
                 "last_sync_ts": last_ok["ts"] if last_ok else None,
                 "last_attempt_ok": bool(latest["ok"]) if latest else None,
@@ -677,7 +681,30 @@ class MonitorService:
             "logs": parsed_logs,
             "history": history,
             "events": events,
+            "diagnostics": self.get_last_diagnostics(),
         }
+
+    def get_last_diagnostics(self) -> Optional[Dict[str, Any]]:
+        raw = self.db.get_setting("last_diag_json")
+        if not raw:
+            return None
+        try:
+            return json.loads(raw)
+        except Exception:
+            return None
+
+    def run_diagnostics(self) -> Dict[str, Any]:
+        if not self._diag_lock.acquire(blocking=False):
+            raise RuntimeError("A health test is already running. Please wait a few seconds.")
+        self._diag_running = True
+        try:
+            host = urlparse(self.cfg.get("router_url", "https://192.168.1.1")).hostname or "192.168.1.1"
+            result = run_full_diagnostics(gateway_ip=host)
+            self.db.set_setting("last_diag_json", json.dumps(result))
+            return result
+        finally:
+            self._diag_running = False
+            self._diag_lock.release()
 
     # -------------------- Control Actions --------------------
 
@@ -800,6 +827,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
             if path == "/api/poll":
                 ok, res = service.poll_once(trigger="manual", force=False)
                 self._send_json(res, status=200 if ok else 429 if "cooldown_remaining" in res else 500)
+                return
+
+            if path == "/api/diagnostics/run":
+                res = service.run_diagnostics()
+                self._send_json({"ok": True, "diagnostics": res})
                 return
 
             if path == "/api/settings":

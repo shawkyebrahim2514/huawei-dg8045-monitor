@@ -11,6 +11,7 @@
     wifiFilterDraft: { enabled: false, policy: 0, macs: [] },
     wifiFilterDirty: false,
     busy: false,
+    diagBusy: false,
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -650,12 +651,153 @@
     $("#setPollInterval").value = String(d.meta.poll_interval_sec ?? 180);
   }
 
+  function renderDiagnostics(d) {
+    const diag = d.diagnostics;
+    const btn = $("#runDiagBtn");
+    const lbl = $("#runDiagLabel");
+    if (state.diagBusy || d.meta?.diag_running) {
+      btn.classList.add("spinning");
+      btn.disabled = true;
+      lbl.textContent = "Testing (~6s)…";
+    } else {
+      btn.classList.remove("spinning");
+      btn.disabled = false;
+      lbl.textContent = "Run Health Test";
+    }
+
+    const navBadge = $("#navDiagBadge");
+    if (!diag) {
+      navBadge.classList.add("hidden");
+      return;
+    }
+
+    const gMap = {
+      healthy: { cls: "emerald", txt: "All Healthy", short: "OK" },
+      warning: { cls: "amber", txt: "Minor Warnings", short: "!" },
+      critical: { cls: "rose", txt: "Issues Detected", short: "!!" },
+    };
+    const g = gMap[diag.grade] || gMap.warning;
+    const gradeBadge = $("#diagGradeBadge");
+    gradeBadge.className = `badge ${g.cls}`;
+    gradeBadge.textContent = g.txt;
+
+    navBadge.textContent = g.short;
+    navBadge.className = `nav-badge ${diag.grade === "critical" ? "warn" : ""}`;
+
+    $("#diagLastRunText").textContent = `Last tested ${fmtRelative(diag.ts).replace("Synced ", "")} • ${new Date(diag.ts * 1000).toLocaleTimeString()}`;
+
+    // Findings
+    $("#diagFindingsList").innerHTML = (diag.findings || []).map((f) => `
+      <div class="finding-row ${esc(f.severity)}">
+        <span class="badge ${f.severity === "ok" ? "emerald" : f.severity === "warning" ? "amber" : "rose"}">${f.severity === "ok" ? "PASS" : f.severity === "warning" ? "WARN" : "FAIL"}</span>
+        <span>${esc(f.text)}</span>
+      </div>
+    `).join("");
+
+    // Router Ping
+    const rp = diag.router_ping || {};
+    $("#diagRouterAvg").textContent = rp.avg_ms != null ? `${rp.avg_ms} ms` : "Timeout";
+    $("#diagRouterMeta").textContent = rp.avg_ms != null ? `Min ${rp.min_ms} • Max ${rp.max_ms} • Jitter ${rp.jitter_ms} ms` : "No reply";
+    const rLoss = $("#diagRouterLoss");
+    rLoss.textContent = `${rp.loss_pct ?? 100}% loss`;
+    rLoss.className = `badge ${(rp.loss_pct || 0) > 0 || (rp.avg_ms || 999) > 25 ? "rose" : (rp.avg_ms || 0) > 8 ? "amber" : "emerald"}`;
+
+    // Internet Ping
+    const ip = diag.internet_ping || {};
+    $("#diagInetAvg").textContent = ip.avg_ms != null ? `${ip.avg_ms} ms` : "Timeout";
+    $("#diagInetMeta").textContent = ip.avg_ms != null ? `Min ${ip.min_ms} • Max ${ip.max_ms} • Jitter ${ip.jitter_ms} ms` : "No reply";
+    const iLoss = $("#diagInetLoss");
+    iLoss.textContent = `${ip.loss_pct ?? 100}% loss`;
+    iLoss.className = `badge ${(ip.loss_pct || 0) > 0 || (ip.avg_ms || 999) > 120 ? "rose" : (ip.avg_ms || 0) > 75 ? "amber" : "emerald"}`;
+
+    // Wi-Fi Link
+    const wl = diag.wifi_link || {};
+    const isLegacy = (wl.radio_type || "").includes("802.11g") || (wl.radio_type || "").includes("802.11b");
+    const wr = $("#diagWifiRadio");
+    wr.textContent = wl.radio_type || "—";
+    wr.className = `badge ${isLegacy ? "rose" : "emerald"}`;
+    $("#diagWifiRate").textContent = wl.rx_mbps != null ? `${wl.rx_mbps} ↓ / ${wl.tx_mbps} ↑ Mbps` : "—";
+    $("#diagWifiSub").textContent = `Ch ${wl.channel ?? "?"} • Signal ${wl.signal_pct ?? "?"}% • RSSI ${wl.rssi ?? "?"} dBm`;
+
+    // DNS
+    const dns = diag.dns || {};
+    const ds = $("#diagDnsStatus");
+    ds.textContent = dns.using_custom_dns ? "Custom DNS" : "Router/ISP DNS";
+    ds.className = `badge ${dns.using_custom_dns ? "emerald" : "amber"}`;
+    $("#diagDnsAvg").textContent = dns.avg_ms != null ? `${dns.avg_ms} ms` : "Failed";
+    $("#diagDnsServers").textContent = (dns.active_servers || []).join(", ") || "None detected";
+
+    // Channel Congestion Grid
+    const scan = diag.channel_scan || {};
+    const curCh = wl.channel || d.wifi?.channel_live;
+    const bestCh = scan.best_channel;
+    $("#diagScanSummary").textContent = `Found ${scan.total_24ghz_neighbors ?? 0} nearby 2.4 GHz networks • Cleanest non-overlapping channel: Ch ${bestCh ?? "?"}`;
+
+    const bestBtn = $("#applyBestChBtn");
+    if (bestCh && curCh && bestCh !== curCh) {
+      bestBtn.textContent = `Switch Router to Ch ${bestCh}`;
+      bestBtn.dataset.ch = String(bestCh);
+      bestBtn.classList.remove("hidden");
+    } else {
+      bestBtn.classList.add("hidden");
+    }
+
+    $("#diagChannelsGrid").innerHTML = (scan.channels || []).map((c) => {
+      const isCur = c.channel === curCh;
+      const barCls = c.congestion_pct >= 75 ? "rose" : c.congestion_pct >= 45 ? "amber" : "emerald";
+      return `
+        <div class="ch-card ${c.recommended ? "recommended" : ""} ${isCur ? "current" : ""}">
+          <div class="ch-head">
+            <strong>Channel ${c.channel}</strong>
+            <div>
+              ${isCur ? `<span class="badge sky">Current</span>` : ""}
+              ${c.recommended ? `<span class="badge emerald">Best</span>` : ""}
+            </div>
+          </div>
+          <div class="gauge-head">
+            <span>Congestion Score</span>
+            <span class="mono">${c.congestion_pct}% (${c.score})</span>
+          </div>
+          <div class="bar"><div class="bar-fill ${barCls}" style="width:${c.congestion_pct}%"></div></div>
+          <div class="small muted">
+            Direct: <strong>${c.direct_count}</strong> • Overlapping: <strong>${c.overlap_count}</strong>
+            ${c.loudest_ssid ? `<br/>Loudest: ${esc(c.loudest_ssid)} (${c.loudest_signal}%)` : "<br/>No direct co-channel APs"}
+          </div>
+          ${
+            !isCur
+              ? `<button class="btn btn-ghost btn-sm" data-switch-ch="${c.channel}">Use Channel ${c.channel}</button>`
+              : ""
+          }
+        </div>
+      `;
+    }).join("");
+
+    // Neighbor table
+    const nBody = $("#diagNeighborsTbody");
+    const neighbors = scan.neighbors || [];
+    if (!neighbors.length) {
+      nBody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;padding:18px">No neighboring 2.4 GHz networks detected.</td></tr>`;
+    } else {
+      nBody.innerHTML = neighbors.map((n) => `
+        <tr>
+          <td><strong>${esc(n.ssid)}</strong></td>
+          <td><span class="badge ${n.channel === curCh ? "amber" : "slate"}">Ch ${n.channel}</span></td>
+          <td class="mono">${n.signal_pct}%</td>
+          <td class="small muted">${esc(n.radio_type || "—")}</td>
+          <td class="mono small">${n.utilization_pct != null ? `${n.utilization_pct}% busy` : "—"}</td>
+          <td class="mono small muted">${esc(n.bssid)}</td>
+        </tr>
+      `).join("");
+    }
+  }
+
   function renderAll() {
     if (!state.data) return;
     renderTopbar(state.data);
     renderOverview(state.data);
     renderDevices(state.data);
     renderControls(state.data);
+    renderDiagnostics(state.data);
     renderLogs(state.data);
     renderSettings(state.data);
   }
@@ -1021,6 +1163,44 @@
       const btn = e.target.closest("[data-del-url]");
       if (!btn) return;
       runControl("/api/controls/url-filter/delete", { id: btn.dataset.delUrl }, "Removed URL filter");
+    });
+
+    // Diagnostics Health Test
+    $("#runDiagBtn").addEventListener("click", async () => {
+      if (state.diagBusy) return;
+      state.diagBusy = true;
+      renderAll();
+      try {
+        await apiPost("/api/diagnostics/run", {});
+        toast("Health test completed");
+        await fetchState();
+      } catch (err) {
+        toast(err.message, "err");
+      } finally {
+        state.diagBusy = false;
+        renderAll();
+      }
+    });
+
+    $("#applyBestChBtn").addEventListener("click", (e) => {
+      const ch = Number(e.currentTarget.dataset.ch);
+      if (!ch) return;
+      runControl(
+        "/api/controls/wifi-radio",
+        { channel: ch, bandwidth: "20", mode: "b/g/n", power: 100 },
+        `Switched 2.4 GHz Wi-Fi to Channel ${ch} (b/g/n, 20 MHz)`
+      );
+    });
+
+    $("#diagChannelsGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-switch-ch]");
+      if (!btn) return;
+      const ch = Number(btn.dataset.switchCh);
+      runControl(
+        "/api/controls/wifi-radio",
+        { channel: ch, bandwidth: "20", mode: "b/g/n", power: 100 },
+        `Switched 2.4 GHz Wi-Fi to Channel ${ch} (b/g/n, 20 MHz)`
+      );
     });
 
     // Logs

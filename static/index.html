@@ -39,6 +39,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Access &amp; Radio</span>
         </button>
+        <button class="nav-item" data-tab="diagnostics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Health Test</span>
+          <span class="nav-badge hidden" id="navDiagBadge">OK</span>
+        </button>
         <button class="nav-item" data-tab="logs">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
           <span>Router Logs</span>
@@ -401,7 +406,95 @@
           </div>
         </section>
 
-        <!-- TAB 4: ROUTER LOGS -->
+        <!-- TAB 4: HEALTH TEST & WI-FI SCANNER -->
+        <section class="tab-panel" id="tab-diagnostics">
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3 class="label-with-tip">1-Click Network Health Test &amp; Wi-Fi Channel Scanner <button type="button" class="tip" data-tip-title="End-to-End Health Check" data-tip="Runs 5 live tests from your PC in ~6 seconds: Router Ping (tests local Wi-Fi), Internet Ping to 1.1.1.1 (tests VDSL/ISP), PC DNS pickup &amp; speed, Wi-Fi Radio mode/rate check (catches the 802.11g bug), and a full 2.4 GHz neighbor congestion scan.">?</button></h3>
+                <p class="muted small" id="diagLastRunText">Click Run Health Test to check latency, DNS, link speed, and channel interference</p>
+              </div>
+              <div class="toolbar">
+                <span class="badge slate" id="diagGradeBadge">Not Run Yet</span>
+                <button class="btn btn-primary" id="runDiagBtn">
+                  <svg class="spin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                  </svg>
+                  <span id="runDiagLabel">Run Health Test</span>
+                </button>
+              </div>
+            </div>
+            <div class="findings-list" id="diagFindingsList">
+              <div class="muted small">No health test has been run yet.</div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label label-with-tip">Router Ping <button type="button" class="tip" data-tip-title="Local Wi-Fi Ping (192.168.1.1)" data-tip="Measures latency purely over your home Wi-Fi to the router. Healthy is 1–5 ms with 0% loss. Spikes here point to Wi-Fi congestion, weak signal, or 802.11g fallback.">?</button></span>
+                <span class="badge slate" id="diagRouterLoss">—</span>
+              </div>
+              <div class="kpi-value mono accent-cyan" id="diagRouterAvg">—</div>
+              <div class="kpi-sub mono" id="diagRouterMeta">Min / Max / Jitter</div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label label-with-tip">Internet Ping <button type="button" class="tip" data-tip-title="Internet Ping (1.1.1.1)" data-tip="Measures round-trip latency through your VDSL line to Cloudflare (1.1.1.1). Healthy on WE VDSL is ~40–60 ms with 0% loss. High spikes while Router Ping stays 1–3 ms mean ISP congestion or upload saturation.">?</button></span>
+                <span class="badge slate" id="diagInetLoss">—</span>
+              </div>
+              <div class="kpi-value mono accent-indigo" id="diagInetAvg">—</div>
+              <div class="kpi-sub mono" id="diagInetMeta">Min / Max / Jitter</div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label label-with-tip">Wi-Fi Link <button type="button" class="tip" data-tip-title="PC Wi-Fi Link Verification" data-tip="Confirms your laptop connected over true 802.11n (130+ Mbps) instead of legacy 802.11g (54 Mbps), along with your current channel and RSSI signal.">?</button></span>
+                <span class="badge slate" id="diagWifiRadio">—</span>
+              </div>
+              <div class="kpi-value mono" id="diagWifiRate">—</div>
+              <div class="kpi-sub" id="diagWifiSub">—</div>
+            </div>
+
+            <div class="card kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label label-with-tip">PC DNS Check <button type="button" class="tip" data-tip-title="Active PC DNS &amp; Lookup Speed" data-tip="Verifies whether your PC is actively querying 1.1.1.1 / 8.8.8.8 (instead of old ISP DNS) and times real lookups for google.com, cloudflare.com, and github.com.">?</button></span>
+                <span class="badge slate" id="diagDnsStatus">—</span>
+              </div>
+              <div class="kpi-value mono" id="diagDnsAvg">—</div>
+              <div class="kpi-sub mono" id="diagDnsServers">—</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header wrap">
+              <div>
+                <h3 class="label-with-tip">2.4 GHz Neighbor Channel Congestion <button type="button" class="tip" data-tip-title="Channel Congestion Score (Ch 1 vs 6 vs 11)" data-tip="Scans nearby 2.4 GHz Wi-Fi networks and scores channels 1, 6, and 11 based on co-channel + overlapping neighbor strength and BSS utilization. Lower congestion % is cleaner. You can switch your router to the best channel in one click.">?</button></h3>
+                <p class="muted small" id="diagScanSummary">Run a Health Test to scan nearby Wi-Fi networks</p>
+              </div>
+              <button class="btn btn-amber hidden" id="applyBestChBtn">Switch to Best Channel</button>
+            </div>
+            <div class="channel-grid" id="diagChannelsGrid"></div>
+            <div class="table-wrap" style="margin-top:14px">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nearby SSID</th>
+                    <th>Channel</th>
+                    <th>Signal</th>
+                    <th>Radio</th>
+                    <th>BSS Load / Utilization</th>
+                    <th>BSSID</th>
+                  </tr>
+                </thead>
+                <tbody id="diagNeighborsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: ROUTER LOGS -->
         <section class="tab-panel" id="tab-logs">
           <div class="card">
             <div class="card-header wrap">
