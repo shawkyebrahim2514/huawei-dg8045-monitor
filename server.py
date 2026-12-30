@@ -209,7 +209,7 @@ def evaluate_drift(raw: Dict[str, Any]) -> List[Dict[str, Any]]:
     add("wifi_bw", "2.4 GHz Bandwidth", "20 MHz", f"{bw} MHz", bw == "20")
 
     mode = w0.get("WlanStandard", "")
-    add("wifi_mode", "2.4 GHz Mode", "g/n", mode, mode == "g/n")
+    add("wifi_mode", "2.4 GHz Mode", "b/g/n", mode, mode == "b/g/n")
 
     add(
         "wps",

@@ -497,15 +497,17 @@ class DG8045Client:
             lsn["DHCPLeaseTime"] = 604800
             results["lan_server"] = self.post("ntwk/lan_server", {"csrf": self._csrf(), "data": lsn})
 
-        # 4. Wi-Fi Channel 1 / 20 MHz / g/n
+        # 4. Wi-Fi non-overlapping channel (1/6/11) / 20 MHz / b/g/n (note: g/n disables 802.11n on this firmware)
         wl = self.get("ntwk/WlanBasic")
         if isinstance(wl, list) and wl:
             w0 = wl[0]
+            ch = int(w0.get("Channel", 0))
             if (
-                int(w0.get("Channel", 0)) != 1
+                ch not in (1, 6, 11)
                 or w0.get("X_Wlan11NBWControl") != "20"
-                or w0.get("WlanStandard") != "g/n"
+                or w0.get("WlanStandard") != "b/g/n"
             ):
-                results["wlan"] = self.update_wifi_radio(channel=1, bandwidth="20", mode="g/n", power=100)
+                target_ch = ch if ch in (1, 6, 11) else 6
+                results["wlan"] = self.update_wifi_radio(channel=target_ch, bandwidth="20", mode="b/g/n", power=100)
 
         return results

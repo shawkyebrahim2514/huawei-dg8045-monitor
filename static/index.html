@@ -347,11 +347,11 @@
                   </select>
                 </label>
                 <label class="field">
-                  <span class="label-with-tip">802.11 Mode <button type="button" class="tip" data-tip-title="802.11 Standard Mode" data-tip="g/n disables ancient 802.11b (1999) compatibility rates that slow down Wi-Fi airtime for everyone. Only switch back to b/g/n if a very old smart-home gadget cannot connect.">?</button></span>
+                  <span class="label-with-tip">802.11 Mode <button type="button" class="tip" data-tip-title="802.11 Standard Mode (Important!)" data-tip="Use b/g/n on this DG8045 firmware! Due to a TEDATA firmware bug, selecting g/n disables 802.11n HT and caps all devices at legacy 802.11g (54 Mbps max), causing severe lag.">?</button></span>
                   <select class="input" id="radioMode">
-                    <option value="g/n">g/n (Recommended)</option>
-                    <option value="b/g/n">b/g/n (Legacy compat)</option>
+                    <option value="b/g/n">b/g/n (Recommended — True 802.11n)</option>
                     <option value="n">n only</option>
+                    <option value="g/n">g/n (Bugged: falls back to 802.11g)</option>
                   </select>
                 </label>
                 <label class="field">

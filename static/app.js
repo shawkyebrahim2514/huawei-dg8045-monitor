@@ -93,7 +93,7 @@
     dhcp_lease: "How long a device keeps its local IP before renewing. 7 days (604800s) keeps home devices steady with minimal DHCP chatter.",
     wifi_channel: "On 2.4 GHz, channels 1, 6, and 11 are the only non-overlapping channels. Locking one prevents Auto-channel from picking overlapping channels (like 7) or hopping mid-day.",
     wifi_bw: "20 MHz width minimizes interference and dropped packets on 2.4 GHz while easily handling your 41 Mbps VDSL line.",
-    wifi_mode: "g/n removes legacy 802.11b (1999) management rates that slow down Wi-Fi airtime for modern phones, laptops, and TVs.",
+    wifi_mode: "Keep b/g/n on this DG8045 TEDATA firmware — selecting g/n triggers a firmware bug that disables 802.11n and caps all devices at legacy 802.11g (54 Mbps).",
     wps: "Wi-Fi Protected Setup (WPS) is a known security weakness (PIN brute-force). Keeping it Disabled is best practice.",
     firewall: "Built-in SPI firewall with SYN flooding, ICMP flooding, and ARP attack protection enabled to drop unsolicited internet traffic.",
     dmz: "DMZ exposes a local device directly to the public internet without firewall protection. Should remain Disabled unless specifically required.",
